@@ -12,6 +12,10 @@ name: Weather model maps
 # There is no pull_request trigger, so changes suggested from forks never run
 # here and never see the secret.
 on:
+  schedule:
+    # Every half hour: GitHub sometimes skips a scheduled run, and a run with nothing
+    # new stops after about a minute, so checking often costs little.
+    - cron: '20,50 * * * *'
   workflow_dispatch:
     inputs:
       force:

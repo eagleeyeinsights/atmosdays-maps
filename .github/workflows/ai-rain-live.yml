@@ -1,7 +1,9 @@
-# The code this runs is private. The website's own timer starts the job.
+# The code this runs is private. The schedule is a backup: the website's own timer starts the job.
 # Nothing here runs on pull requests, so changes suggested from outside never see a key.
 name: AtmosDays AI rain - live scoreboard
 on:
+  schedule:
+  - cron: 41 5 * * *
   workflow_dispatch: null
 permissions:
   contents: read

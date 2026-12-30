@@ -9,6 +9,8 @@ name: 15-minute current conditions (RTMA)
 # :03, :18, :33 and :48, just after a new one usually lands. A run takes under a
 # minute, and this repo is public, so it is free.
 on:
+  schedule:
+    - cron: '3,18,33,48 * * * *'
   workflow_dispatch:
     inputs:
       test_only:
