@@ -1,0 +1,8 @@
+out/
+__pycache__/
+data/
+model/
+verification-report.json
+# Private code is checked out here. Never add it.
+/ml/
+/core/

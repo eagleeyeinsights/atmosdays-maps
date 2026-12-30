@@ -1,0 +1,70 @@
+# The code this runs is private. The website's own timer starts the job.
+# Nothing here runs on pull requests, so changes suggested from outside never see a key.
+name: AtmosDays AI maps
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Redraw even if the newest runs are already up
+        type: boolean
+        default: false
+      numbers_only:
+        description: Fill city temperature and dew point values on current runs only
+        type: boolean
+        default: false
+      test_only:
+        description: 'Test: draw a few hours and throw them away, upload nothing'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  draw:
+    concurrency:
+      cancel-in-progress: false
+      group: atmosai-maps
+    if: github.repository == 'eagleeyeinsights/atmosdays-maps'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+    - name: Get the private code (read-only key)
+      uses: actions/checkout@v5
+      with:
+        repository: eagleeyeinsights/atmosdays-ai
+        ssh-key: ${{ secrets.AI_CODE_KEY }}
+        path: ml
+        persist-credentials: false
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - run: pip install -r requirements.txt
+    - name: Run the private job
+      env:
+        GH_TOKEN: ${{ secrets.DATA_TOKEN }}
+        GH_REPO: eagleeyeinsights/atmosdays-model-maps
+        MODELS_UPLOAD_KEY: ${{ secrets.MODELS_UPLOAD_KEY }}
+        MODEL_FILES_KEY: ${{ secrets.MODEL_FILES_KEY }}
+        IF_GET_THE_ATMOSDAYS_AI_MODEL_FIL: ${{ true }}
+        EXPECTED: ${{ vars.AI_3D_SHA256 }}
+        IF_PREPARE_VERIFIED_PHASE_3D_INPU: ${{ !inputs.test_only && true && vars.AI_3D_SHA256 != '' && vars.AI_3D_RELEASE == 'on' }}
+        AI_3B: ${{ vars.AI_3B || 'shadow' }}
+        AI_3B_DEWPOINT: ${{ vars.AI_3B_DEWPOINT || 'off' }}
+        AI_3D_RELEASE: ${{ vars.AI_3D_RELEASE || 'off' }}
+        FORCE: ${{ inputs.force && '--force' || '' }}
+        MODELS: atmosai
+        MODELS_SITE: https://atmosdays.eagleeyeinsightsllc.com
+        NUMBERS: ${{ inputs.numbers_only && '--numbers-only' || '' }}
+        IF_DRAW_AND_UPLOAD: ${{ !inputs.test_only }}
+        IF_TEST_DRAWING_NOTHING_UPLOADED: ${{ inputs.test_only }}
+        AI_3D_PREVIEW_SHA256: ${{ vars.AI_3D_PREVIEW_SHA256 }}
+        CHECK_ONLY: ${{ inputs.test_only && '--check-only' || '' }}
+        IF_CHECK_THE_PRIVATE_PHASE_3D_FOR: ${{ true && vars.AI_3D_PREVIEW_SHA256 != '' && !inputs.numbers_only && vars.AI_3D_RELEASE != 'on' }}
+        DATA_REPO: eagleeyeinsights/atmosdays-model-maps
+        LOG_TOKEN: ${{ secrets.DATA_TOKEN }}
+        LOG_NAME: atmosai-maps
+      run: bash quiet.sh ml/jobs/atmosai-maps.sh
+    timeout-minutes: 150

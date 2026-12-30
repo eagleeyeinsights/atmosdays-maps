@@ -1,0 +1,42 @@
+# The code this runs is private. The website's own timer starts the job.
+# Nothing here runs on pull requests, so changes suggested from outside never see a key.
+name: AtmosDays AI rain - live scoreboard
+on:
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: ai-rain-live
+  cancel-in-progress: false
+jobs:
+  live:
+    if: github.repository == 'eagleeyeinsights/atmosdays-maps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+    - name: Get the private code (read-only key)
+      uses: actions/checkout@v5
+      with:
+        repository: eagleeyeinsights/atmosdays-ai
+        ssh-key: ${{ secrets.AI_CODE_KEY }}
+        path: ml
+        persist-credentials: false
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - run: pip install -r requirements.txt
+    - name: Run the private job
+      env:
+        GH_TOKEN: ${{ secrets.DATA_TOKEN }}
+        GH_REPO: eagleeyeinsights/atmosdays-model-maps
+        MODELS_UPLOAD_KEY: ${{ secrets.MODELS_UPLOAD_KEY }}
+        MODEL_FILES_KEY: ${{ secrets.MODEL_FILES_KEY }}
+        DATA_REPO: eagleeyeinsights/atmosdays-model-maps
+        LOG_TOKEN: ${{ secrets.DATA_TOKEN }}
+        LOG_NAME: ai-rain-live
+      run: bash quiet.sh ml/jobs/ai-rain-live.sh

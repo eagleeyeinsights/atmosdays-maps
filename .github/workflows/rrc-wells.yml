@@ -1,0 +1,62 @@
+# The code this runs is private. The website's own timer starts the job.
+# Nothing here runs on pull requests, so changes suggested from outside never see a key.
+name: Texas well index (Railroad Commission)
+on:
+  workflow_dispatch:
+    inputs:
+      test_only:
+        description: 'Test: build and throw away, upload nothing'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rrc-wells
+  cancel-in-progress: false
+jobs:
+  wells:
+    if: github.repository == 'eagleeyeinsights/atmosdays-maps'
+    name: wells (computer ${{ matrix.computer }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        computer:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+    - name: Get the private code (read-only key)
+      uses: actions/checkout@v5
+      with:
+        repository: eagleeyeinsights/atmosdays-maps-private
+        ssh-key: ${{ secrets.CORE_CODE_KEY }}
+        path: core
+        persist-credentials: false
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - run: pip install -r requirements.txt
+    - name: Run the private job
+      env:
+        MODELS_UPLOAD_KEY: ${{ secrets.MODELS_UPLOAD_KEY }}
+        PYTHONPATH: core:.
+        MODELS_SITE: https://atmosdays.eagleeyeinsightsllc.com
+        SKIP: ${{ github.event_name == 'schedule' && '--skip-if-fresh 20' || (matrix.computer > 1 && '--skip-if-fresh 3' || '') }}
+        ARG_MATRIX_COMPUTER: ${{ matrix.computer }}
+        IF_BUILD_AND_UPLOAD: ${{ !inputs.test_only }}
+        IF_TEST_BUILD_ANDERSON_KARNES_LOV: ${{ inputs.test_only }}
+        DATA_REPO: eagleeyeinsights/atmosdays-model-maps
+        LOG_TOKEN: ${{ secrets.DATA_TOKEN }}
+        LOG_NAME: rrc-wells-${{ matrix.computer }}
+      run: bash quiet.sh core/jobs/rrc-wells.sh

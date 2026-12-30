@@ -1,0 +1,48 @@
+# The code this runs is private. The website's own timer starts the job.
+# Nothing here runs on pull requests, so changes suggested from outside never see a key.
+name: AtmosDays AI - each model's recent record on the map
+on:
+  workflow_dispatch:
+    inputs:
+      max_parts:
+        description: At most this many run parts (each is one run read on the whole grid)
+        default: '24'
+permissions:
+  contents: read
+concurrency:
+  group: ai-record
+  cancel-in-progress: false
+jobs:
+  record:
+    if: github.repository == 'eagleeyeinsights/atmosdays-maps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+    - name: Get the private code (read-only key)
+      uses: actions/checkout@v5
+      with:
+        repository: eagleeyeinsights/atmosdays-ai
+        ssh-key: ${{ secrets.AI_CODE_KEY }}
+        path: ml
+        persist-credentials: false
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - run: pip install -r requirements.txt
+    - name: Run the private job
+      env:
+        GH_TOKEN: ${{ secrets.DATA_TOKEN }}
+        GH_REPO: eagleeyeinsights/atmosdays-model-maps
+        MODELS_UPLOAD_KEY: ${{ secrets.MODELS_UPLOAD_KEY }}
+        MODEL_FILES_KEY: ${{ secrets.MODEL_FILES_KEY }}
+        AI_MIX_MODELS: ml-models
+        ARG_INPUTS_MAX_PARTS: ${{ inputs.max_parts || '24' }}
+        DATA_REPO: eagleeyeinsights/atmosdays-model-maps
+        LOG_TOKEN: ${{ secrets.DATA_TOKEN }}
+        LOG_NAME: ai-record
+      run: bash quiet.sh ml/jobs/ai-record.sh

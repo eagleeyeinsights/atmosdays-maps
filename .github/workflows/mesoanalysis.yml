@@ -1,0 +1,53 @@
+# The code this runs is private. The website's own timer starts the job.
+# Nothing here runs on pull requests, so changes suggested from outside never see a key.
+name: Mesoanalysis maps
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Redraw even if the newest run is already up
+        type: boolean
+        default: false
+      test_only:
+        description: 'Test: build and throw away, upload nothing'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: mesoanalysis
+  cancel-in-progress: false
+jobs:
+  meso:
+    if: github.repository == 'eagleeyeinsights/atmosdays-maps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+    - name: Get the private code (read-only key)
+      uses: actions/checkout@v5
+      with:
+        repository: eagleeyeinsights/atmosdays-maps-private
+        ssh-key: ${{ secrets.CORE_CODE_KEY }}
+        path: core
+        persist-credentials: false
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - run: pip install -r requirements.txt
+    - name: Run the private job
+      env:
+        MODELS_UPLOAD_KEY: ${{ secrets.MODELS_UPLOAD_KEY }}
+        PYTHONPATH: core:.
+        MODELS_SITE: https://atmosdays.eagleeyeinsightsllc.com
+        FORCE: ${{ inputs.force && '--force' || '' }}
+        IF_DRAW_AND_UPLOAD: ${{ !inputs.test_only }}
+        IF_TEST_DRAWING_NOTHING_UPLOADED: ${{ inputs.test_only }}
+        DATA_REPO: eagleeyeinsights/atmosdays-model-maps
+        LOG_TOKEN: ${{ secrets.DATA_TOKEN }}
+        LOG_NAME: mesoanalysis
+      run: bash quiet.sh core/jobs/mesoanalysis.sh
