@@ -9,6 +9,8 @@ name: Model-blend rain chance (NBM)
 # NBM runs every hour and its 7-day files land about 1.5 hours later. A run
 # takes under a minute, and this repo is public, so it is free.
 on:
+  schedule:
+    - cron: '40 * * * *'
   workflow_dispatch:
     inputs:
       test_only:

@@ -1,7 +1,10 @@
-# The code this runs is private. The website's own timer starts the job.
+# The code this runs is private. The schedule is a backup: the website's own timer starts the job.
 # Nothing here runs on pull requests, so changes suggested from outside never see a key.
 name: AtmosDays AI - each model's recent record on the map
 on:
+  schedule:
+  - cron: 40 9 * * *
+  - cron: 40 15 * * *
   workflow_dispatch:
     inputs:
       max_parts:

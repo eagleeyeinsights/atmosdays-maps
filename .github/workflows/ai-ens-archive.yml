@@ -1,7 +1,10 @@
-# The code this runs is private. The website's own timer starts the job.
+# The code this runs is private. The schedule is a backup: the website's own timer starts the job.
 # Nothing here runs on pull requests, so changes suggested from outside never see a key.
 name: AtmosDays AI stage 3 - ensemble archive
 on:
+  schedule:
+  - cron: 12 6,9,18,21 * * *
+  - cron: 37 1,7,13,19 * * *
   workflow_dispatch:
     inputs:
       part:

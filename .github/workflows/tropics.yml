@@ -8,6 +8,10 @@ name: Hurricane models and recon
 #
 # Only the schedule and the owner's "Run workflow" button start this job.
 on:
+  schedule:
+    # Every 15 minutes: Hurricane Hunters send new data every 10 minutes.
+    # A run takes well under a minute, and this repo is public, so it is free.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       test_only:

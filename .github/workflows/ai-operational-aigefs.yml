@@ -1,7 +1,9 @@
-# The code this runs is private. The website's own timer starts the job.
+# The code this runs is private. The schedule is a backup: the website's own timer starts the job.
 # Nothing here runs on pull requests, so changes suggested from outside never see a key.
 name: AtmosDays AI - operational AIGEFS members
 on:
+  schedule:
+  - cron: 42 2,8,14,20 * * *
   workflow_dispatch: null
 permissions:
   contents: read

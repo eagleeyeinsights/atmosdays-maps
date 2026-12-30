@@ -1,7 +1,9 @@
-# The code this runs is private. The website's own timer starts the job.
+# The code this runs is private. The schedule is a backup: the website's own timer starts the job.
 # Nothing here runs on pull requests, so changes suggested from outside never see a key.
 name: Place-learning forecast (machine learning)
 on:
+  schedule:
+  - cron: 17 7 * * *
   workflow_dispatch:
     inputs:
       train_only:
